@@ -39,9 +39,9 @@
                 <thead>
                     <tr>
                         <th scope="col"><i class="bi bi-calendar-x"></i></th>
-                        <th scope="col">FECHA</th>
-                        <th scope="col">NOMBRE</th>
-                        <th scope="col">NOTA</th>
+                        <x-sort-column column="date">FECHA</x-sort-column>
+                        <x-sort-column column="name">NOMBRE</x-sort-column>
+                        <x-sort-column column="note">NOTA</x-sort-column>
                         <th scope="col" width="65px">&nbsp;</th>
                     </tr>
                 </thead>

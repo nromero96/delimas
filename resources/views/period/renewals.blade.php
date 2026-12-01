@@ -25,11 +25,11 @@
                     <thead>
                         <tr>
                             <th></th>
-                            <th>PROGRAMA</th>
-                            <th>CLIENTE</th>
-                            <th>DOCUMENTO</th>
-                            <th>FECHA INICIO</th>
-                            <th>FECHA FINAL</th>
+                            <x-sort-column column="program">PROGRAMA</x-sort-column>
+                            <x-sort-column column="customer">CLIENTE</x-sort-column>
+                            <x-sort-column column="document">DOCUMENTO</x-sort-column>
+                            <x-sort-column column="start">FECHA INICIO</x-sort-column>
+                            <x-sort-column column="end">FECHA FINAL</x-sort-column>
                             <th></th>
                         </tr>
                     </thead>
@@ -37,7 +37,7 @@
                         @php($currentProgramGroup = null)
                         @forelse ($periods as $period)
                             @php($programGroup = $period->programname . '|' . $period->textcategoryprice)
-                            @if($currentProgramGroup !== $programGroup)
+                            @if(in_array(request()->query('sort'), [null, 'program'], true) && $currentProgramGroup !== $programGroup)
                                 <tr>
                                     <td colspan="7" class="fw-bold text-white py-2" style="background: {{ $period->programcolor }}">
                                         <i class="bi bi-collection me-2"></i>{{ $period->programname }} / {{ $period->textcategoryprice }}

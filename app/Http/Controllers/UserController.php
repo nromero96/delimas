@@ -17,10 +17,11 @@ class UserController extends Controller
         $email = $request->get('filterbyemail');
 
 
-        $users = User::where('users.name','LIKE', "%$name%")
+        $query = User::where('users.name','LIKE', "%$name%")
                                 ->where('users.email','LIKE', "%$email%")
-                                ->orderBy('users.name', 'ASC')
-                                ->paginate(20);
+                                ->orderBy('users.name', 'ASC');
+
+        $users = \App\Support\ListSort::apply($query, ['name' => 'name', 'email' => 'email', 'status' => 'status'])->paginate(20)->withQueryString();
 
         return view('user.index')->with('users',$users);
 

@@ -24,11 +24,12 @@ class PlanrequestController extends Controller
         $name = $request->get('filterbyname');
         $phone = $request->get('filterbyphone');
         
-        $planrequests = Planrequest::where('id', 'LIKE', "%$id%")
+        $query = Planrequest::where('id', 'LIKE', "%$id%")
             ->where('name', 'LIKE', "%$name%")
             ->where('phone', 'LIKE', "%$phone%")
-            ->orderBy('id', 'DESC')
-            ->paginate(20);
+            ->orderBy('id', 'DESC');
+
+        $planrequests = \App\Support\ListSort::apply($query, ['id' => 'id', 'name' => 'name', 'address' => 'address', 'product' => ['product', 'plan'], 'phone' => 'phone', 'status' => 'status', 'created_at' => 'created_at'])->paginate(20)->withQueryString();
 
 
         return view('landing-promo/list-request', compact('planrequests'));

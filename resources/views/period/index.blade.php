@@ -44,11 +44,11 @@
                 <table class="table table-hover table-nowrap table-borderless">
                     <thead>
                         <tr>
-                            <th>ESTADO</th>
-                            <th scope="col">PROGRAMA</th>
-                            <th scope="col">CLIENTE / DOCUMENTO</th>
-                            <th scope="col">VIGENCIA</th>
-                            <th scope="col" style="min-width: 180px">AVANCE</th>
+                            <x-sort-column column="status">ESTADO</x-sort-column>
+                            <x-sort-column column="program">PROGRAMA</x-sort-column>
+                            <x-sort-column column="customer">CLIENTE / DOCUMENTO</x-sort-column>
+                            <x-sort-column column="dates">VIGENCIA</x-sort-column>
+                            <x-sort-column column="progress" style="min-width: 180px">AVANCE</x-sort-column>
                             <th scope="col" style="min-width: 130px">&nbsp;</th>
                         </tr>
                     </thead>
@@ -87,7 +87,15 @@
                                 <div class="btnsaction">
                                     <a href="{{ route('period.edit', $row->id) }}" class="btn btn-sm btn-outline-primary" title="Ver o editar"><i class="bi bi-pencil-square"></i></a>
                                     @if ($end->lt($today))<a href="{{ route('period.create', ['customer_id' => $row->id_customer, 'programprice_id' => $row->id_programprice]) }}" class="btn btn-sm btn-success" title="Renovar"><i class="bi bi-arrow-repeat"></i></a>@endif
-
+                                    @if ($row->status !== 'Anulado')
+                                        <form action="{{ route('period.cancel', $row->id) }}" method="POST" class="d-inline" onsubmit="return confirm('¿Anular este período?')">
+                                            @csrf
+                                            @method('PATCH')
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                <i class="bi bi-x-circle" aria-hidden="true"></i> Anular
+                                            </button>
+                                        </form>
+                                    @endif
                                 </div>
                             </td>
                         </tr>

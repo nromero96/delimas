@@ -14,7 +14,9 @@ class ProgramController extends Controller
     public function index()
     {
 
-        $programs = Program::with('prices')->orderBy('name')->get();
+        $programs = \App\Support\ListSort::apply(Program::with(['prices' => function ($query) {
+            \App\Support\ListSort::apply($query, ['category' => 'textcategoryprice', 'one' => 'oneprice', 'five' => 'fiveprice', 'ten' => 'tenprice', 'twenty' => 'twentyprice', 'thirty' => 'thirtyprice'], 'price_sort');
+        }])->orderBy('name'), ['name' => 'name', 'status' => 'status', 'created_at' => 'created_at'])->get();
         return view('program.index')->with('programs',$programs);
     }
 

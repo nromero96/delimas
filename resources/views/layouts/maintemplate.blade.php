@@ -134,10 +134,13 @@
             <div class="container d-flex align-items-center">
                 @unless(request()->routeIs('dashboard'))
                     @php
-                        $previousUrl = url()->previous();
-                        $backUrl = $previousUrl !== url()->current() ? $previousUrl : route('dashboard');
+                        $isListPage = request()->routeIs('*.index', 'period.renewals', 'deliveriesoftheday', 'listrequest');
+                        $backUrl = $isListPage ? route('dashboard') : url()->previous(route('dashboard'));
+                        if ($backUrl === url()->current()) {
+                            $backUrl = route('dashboard');
+                        }
                     @endphp
-                    <a href="{{ $backUrl }}" class="btn btn-outline-secondary me-2" title="Volver a la pantalla anterior">
+                    <a href="{{ $backUrl }}" class="btn btn-outline-secondary me-2" title="{{ $isListPage ? 'Volver al Dashboard' : 'Volver a la pantalla anterior' }}">
                         <i class="bi bi-arrow-left"></i> Volver
                     </a>
                 @endunless

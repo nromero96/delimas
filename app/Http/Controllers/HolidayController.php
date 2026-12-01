@@ -12,7 +12,7 @@ class HolidayController extends Controller
      */
     public function index()
     {
-        $holidays = Holiday::all();
+        $holidays = \App\Support\ListSort::apply(Holiday::query(), ['date' => 'date', 'name' => 'name', 'note' => 'note'])->get();
         return view('holiday.index')->with('holidays',$holidays);
     }
 

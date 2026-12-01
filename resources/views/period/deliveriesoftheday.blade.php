@@ -45,8 +45,14 @@
                 <table class="table table-hover table-nowrap table-borderless">
                     <thead>
                         <tr>
-                            <th scope="col">PROGRAMA</th>
-                            <th scope="col">CLIENTE</th><th>PLAN</th><th>DÍAS CONTRATADOS</th><th>UNIDADES/DÍA</th><th>INICIO / FIN</th><th>ATENDIDOS / PENDIENTES</th><th scope="col" width="170px">ACCIONES</th>
+                            <x-sort-column column="program" :default="$sortProgram">PROGRAMA</x-sort-column>
+                            <x-sort-column column="customer">CLIENTE</x-sort-column>
+                            <x-sort-column column="plan">PLAN</x-sort-column>
+                            <x-sort-column column="days">DÍAS CONTRATADOS</x-sort-column>
+                            <x-sort-column column="units">UNIDADES/DÍA</x-sort-column>
+                            <x-sort-column column="dates">INICIO / FIN</x-sort-column>
+                            <x-sort-column column="progress">ATENDIDOS / PENDIENTES</x-sort-column>
+                            <th scope="col" width="170px">ACCIONES</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -173,15 +179,33 @@
 
 @section('customscripts')
 
+<style>
+    .dispatch-datepicker {
+        width: min(300px, calc(100vw - 24px));
+        padding: .5rem;
+    }
+
+    .dispatch-datepicker table {
+        width: 100%;
+    }
+
+    .dispatch-datepicker table tr th,
+    .dispatch-datepicker table tr td {
+        height: 36px;
+    }
+</style>
+
 <script>
     $(document).ready(function(){
 
-        $("#inputsearchdate").datepicker({
-		    format: 'dd-mm-yyyy',
+        const dateInput = $("#inputsearchdate").datepicker({
+            format: 'dd-mm-yyyy',
             autoclose: true,
             language: 'es',
-            todayHighlight: true
-	    })
+            todayHighlight: true,
+            container: 'body'
+        });
+        dateInput.data('datepicker').picker.addClass('dispatch-datepicker');
 
 
         /* When click show user */

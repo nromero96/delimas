@@ -16,9 +16,9 @@
                 <table class="table table-striped table-hover">
                     <thead>
                         <tr>
-                            <th colspan="2">NOMBRE</th>
-                            <th style="width: 70px;">ESTADO</th>
-                            <th style="width: 150px;">REGISTRADO</th>
+                            <x-sort-column column="name" colspan="2">NOMBRE</x-sort-column>
+                            <x-sort-column column="status" style="width: 70px;">ESTADO</x-sort-column>
+                            <x-sort-column column="created_at" style="width: 150px;">REGISTRADO</x-sort-column>
                             <th style="width: 60px;">&nbsp;</th>
                         </tr>
                     </thead>
@@ -53,12 +53,12 @@
                                             <table class="table table-sm table-borderless align-middle mb-0">
                                                 <thead class="border-bottom">
                                                     <tr>
-                                                        <th>CATEGORÍA</th>
-                                                        <th class="text-end">1 DÍA</th>
-                                                        <th class="text-end">5 DÍAS</th>
-                                                        <th class="text-end">10+1 DÍAS</th>
-                                                        <th class="text-end">20+2 DÍAS</th>
-                                                        <th class="text-end">30+5 DÍAS</th>
+                                                        <x-sort-column column="category" scope="price_sort">CATEGORÍA</x-sort-column>
+                                                        <x-sort-column column="one" scope="price_sort" class="text-end">1 DÍA</x-sort-column>
+                                                        <x-sort-column column="five" scope="price_sort" class="text-end">5 DÍAS</x-sort-column>
+                                                        <x-sort-column column="ten" scope="price_sort" class="text-end">10+1 DÍAS</x-sort-column>
+                                                        <x-sort-column column="twenty" scope="price_sort" class="text-end">20+2 DÍAS</x-sort-column>
+                                                        <x-sort-column column="thirty" scope="price_sort" class="text-end">30+5 DÍAS</x-sort-column>
                                                     </tr>
                                                 </thead>
                                                 <tbody>

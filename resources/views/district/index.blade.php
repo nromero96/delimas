@@ -26,7 +26,7 @@
                 <thead>
                     <tr>
                         <th scope="col" style="width: 30px;"><i class="bi bi-check-lg"></i></i></th>
-                        <th scope="col">NOMBRE</th>
+                        <x-sort-column column="name">NOMBRE</x-sort-column>
                         <th scope="col" width="65px">&nbsp;</th>
                     </tr>
                 </thead>

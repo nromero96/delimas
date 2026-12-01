@@ -12,7 +12,7 @@ class DistrictController extends Controller
      */
     public function index()
     {
-        $districts = District::all();
+        $districts = \App\Support\ListSort::apply(District::query(), ['name' => 'name'])->get();
         return view('district.index')->with('districts',$districts);
     }
 

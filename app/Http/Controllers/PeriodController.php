@@ -9,6 +9,7 @@ use App\Models\Programprice;
 use App\Models\Customer;
 use App\Models\Periodday;
 use App\Models\Holiday;
+use App\Support\ListSort;
 
 use Carbon\CarbonPeriod;
 use Carbon\Carbon;
@@ -72,6 +73,17 @@ class PeriodController extends Controller
                 'customers.name as customername',
                 'customers.document_number as customerdocument',
             ])
+            ->selectRaw("CASE
+                WHEN periods.status IN ('Anulado', 'Suspendido') THEN periods.status
+                WHEN periods.start_date > ? THEN 'Próximo'
+                WHEN periods.end_date < ? THEN 'Vencido'
+                ELSE 'Vigente' END AS display_status", [$today, $today])
+            ->selectSub(function ($query) use ($today) {
+                $query->from('perioddays')
+                    ->selectRaw('COALESCE(LEAST(100, ROUND(100.0 * SUM(quantity) / NULLIF(periods.number_of_days, 0))), 0)')
+                    ->whereColumn('perioddays.id_period', 'periods.id')
+                    ->whereDate('perioddays.date', '<', $today);
+            }, 'display_progress')
             ->selectSub(function ($query) use ($today) {
                 $query->from('perioddays')
                     ->selectRaw('COALESCE(SUM(quantity), 0)')
@@ -85,7 +97,13 @@ class PeriodController extends Controller
                     ->whereDate('perioddays.date', '>=', $today);
             }, 'remaining_deliveries');
 
-        $periods = $query->orderByDesc('periods.id')->paginate(20)->withQueryString();
+        $periods = ListSort::apply($query, [
+            'status' => 'display_status',
+            'program' => ['programs.name', 'programprices.textcategoryprice'],
+            'customer' => ['customers.name', 'customers.document_number'],
+            'dates' => ['periods.start_date', 'periods.end_date'],
+            'progress' => 'display_progress',
+        ])->orderByDesc('periods.id')->paginate(20)->withQueryString();
 
         return view('period.index', compact('periods'));
     }
@@ -99,7 +117,7 @@ class PeriodController extends Controller
             ? Carbon::createFromFormat('d-m-Y', $validated['filterbydate'])->format('Y-m-d')
             : null;
 
-        $periods = Period::from('periods as expired_periods')
+        $query = Period::from('periods as expired_periods')
             ->join('programprices', 'programprices.id', '=', 'expired_periods.id_programprice')
             ->join('programs', 'programs.id', '=', 'programprices.id_program')
             ->join('customers', 'customers.id', '=', 'expired_periods.id_customer')
@@ -127,7 +145,15 @@ class PeriodController extends Controller
             })
             ->orderBy('programs.name')
             ->orderBy('programprices.textcategoryprice')
-            ->orderByDesc('expired_periods.end_date')
+            ->orderByDesc('expired_periods.end_date');
+
+        $periods = ListSort::apply($query, [
+            'program' => ['programs.name', 'programprices.textcategoryprice'],
+            'customer' => 'customers.name',
+            'document' => 'customers.document_number',
+            'start' => 'expired_periods.start_date',
+            'end' => 'expired_periods.end_date',
+        ])->orderBy('expired_periods.id')
             ->paginate(20, [
                 'expired_periods.*',
                 'programs.name as programname',
@@ -191,7 +217,11 @@ class PeriodController extends Controller
             'valtotalprice' => ['required', 'numeric', 'min:0'],
         ]);
 
-        $periodDays = $this->manualPeriodDays($validated);
+        if (array_sum($validated['listcantidad']) !== (int) $validated['numberofdays']) {
+            throw ValidationException::withMessages(['numberofdays' => 'El total de menús debe coincidir con el plan contratado.']);
+        }
+
+        $periodDays = $this->manualPeriodDays(array_replace($validated, ['numberofdays' => count($validated['listdate'])]));
         $startDate = Carbon::parse($periodDays[0]['date'])->startOfDay();
         if ($startDate->lt(Carbon::today())) {
             throw ValidationException::withMessages(['startdate' => 'La fecha de inicio no puede estar en el pasado.']);
@@ -313,6 +343,7 @@ class PeriodController extends Controller
             'idcustomer' => ['required', 'integer', 'exists:customers,id'],
             'startdate' => ['required', 'date_format:d-m-Y'],
             'numberofdays' => ['required', 'integer', 'min:1', 'max:365'],
+            'enddate' => ['nullable', 'date_format:Y-m-d'],
         ]);
 
         $startDate = Carbon::createFromFormat('d-m-Y', $validated['startdate'])->startOfDay();
@@ -320,7 +351,7 @@ class PeriodController extends Controller
             return Carbon::parse($date)->format('Y-m-d');
         })->all();
         $periodDays = $this->buildPeriodDays($startDate, (int) $validated['numberofdays'], $holidayDates);
-        $endDate = Carbon::parse(end($periodDays)['date']);
+        $endDate = Carbon::parse($validated['enddate'] ?? end($periodDays)['date']);
         $period = $this->findConflictingPeriod(
             (int) $validated['idcustomer'],
             (int) $validated['idprogram'],
@@ -365,9 +396,10 @@ class PeriodController extends Controller
         $period = Period::find($id);
         $customer = Customer::find($period->id_customer);
 
-        $perioddays = Periodday::where('id_period', $id)->get();
+        $perioddays = Periodday::where('id_period', $id)->orderBy('date')->get();
+        $holidays = Holiday::pluck('date')->map(fn ($date) => Carbon::parse($date)->toDateString());
 
-        return view('period.edit')->with('programs',$programs)->with('period',$period)->with('customer',$customer)->with('perioddays',$perioddays);
+        return view('period.edit', compact('programs', 'period', 'customer', 'perioddays', 'holidays'));
     }
 
     /**
@@ -391,14 +423,17 @@ class PeriodController extends Controller
             'valtotalprice' => ['required', 'numeric', 'min:0'],
         ]);
 
-        $period = Period::findOrFail($id);
         $periodDays = $this->manualPeriodDays($validated);
         $startDate = Carbon::parse($periodDays[0]['date'])->startOfDay();
         $quantity = array_sum(array_column($periodDays, 'quantity'));
         $unitPrice = round((float) $validated['valunitprice'], 2);
         $totalPrice = round((float) $validated['valtotalprice'], 2);
 
-        DB::transaction(function () use ($period, $validated, $startDate, $periodDays, $quantity, $unitPrice, $totalPrice) {
+        DB::transaction(function () use ($id, $validated, $startDate, $periodDays, $quantity, $unitPrice, $totalPrice) {
+            $period = Period::lockForUpdate()->findOrFail($id);
+            abort_if($period->status === 'Anulado', 409, 'Un período anulado no se puede actualizar.');
+            abort_if(Carbon::parse($period->end_date)->lt(Carbon::today()), 409, 'Un período vencido no se puede actualizar.');
+
             $period->update([
                 'id_programprice' => $validated['idprogram'],
                 'start_date' => $startDate->format('Y-m-d'),
@@ -407,7 +442,6 @@ class PeriodController extends Controller
                 'quantity_of_menu' => $quantity,
                 'unitprice_moment' => $unitPrice,
                 'total_price' => $totalPrice,
-                'status' => 'Activo',
             ]);
 
             Periodday::where('id_period', $period->id)->delete();
@@ -490,7 +524,7 @@ class PeriodController extends Controller
                 'programprices.color as programcolor', DB::raw('SUM(perioddays.quantity) as totalquantity'),
             ]);
         $grandTotal = (int) (clone $baseQuery)->sum('perioddays.quantity');
-        $perioddays = $baseQuery
+        $query = $baseQuery
             ->orderBy('programs.name', $sortProgram)
             ->orderBy('customers.address')
             ->orderBy('customers.name')
@@ -523,7 +557,17 @@ class PeriodController extends Controller
                     ->whereColumn('pending_days.id_period', 'periods.id')
                     ->where('pending_days.quantity', '>', 0)
                     ->whereDate('pending_days.date', '>=', $datefilter);
-            }, 'pending_deliveries')
+            }, 'pending_deliveries');
+
+        $perioddays = ListSort::apply($query, [
+            'program' => ['programs.name', 'programprices.textcategoryprice'],
+            'customer' => 'customers.name',
+            'plan' => 'programprices.textcategoryprice',
+            'days' => 'periods.number_of_days',
+            'units' => 'perioddays.quantity',
+            'dates' => ['periods.start_date', 'periods.end_date'],
+            'progress' => ['attended_deliveries', 'pending_deliveries'],
+        ])->orderBy('perioddays.id')
             ->paginate(20)
             ->withQueryString();
 

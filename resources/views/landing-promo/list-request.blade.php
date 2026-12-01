@@ -43,13 +43,13 @@
                 <table class="table table-hover table-nowrap table-borderless">
                     <thead>
                         <tr>
-                            <th scope="col">ID</th>
-                            <th scope="col">NOMBRE Y APELLIDO</th>
-                            <th scope="col">DIRECCION</th>
-                            <th scope="col">PRODUCTO Y PLAN</th>
-                            <th scope="col">TELÉFONO</th>
-                            <th scope="col">ESTADO</th>
-                            <th scope="col">FECHA REGISTRO</th>
+                            <x-sort-column column="id">ID</x-sort-column>
+                            <x-sort-column column="name">NOMBRE Y APELLIDO</x-sort-column>
+                            <x-sort-column column="address">DIRECCION</x-sort-column>
+                            <x-sort-column column="product">PRODUCTO Y PLAN</x-sort-column>
+                            <x-sort-column column="phone">TELÉFONO</x-sort-column>
+                            <x-sort-column column="status">ESTADO</x-sort-column>
+                            <x-sort-column column="created_at">FECHA REGISTRO</x-sort-column>
                             <th scope="col" width="65px">&nbsp;</th>
                         </tr>
                     </thead>

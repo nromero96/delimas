@@ -33,7 +33,7 @@ class CustomerController extends Controller
             $query->where('customers.district', 'LIKE', '%' . $district . '%');
         }
 
-        $customers = $query->orderBy('customers.name', 'ASC')
+        $customers = \App\Support\ListSort::apply($query->orderBy('customers.name', 'ASC'), ['document_type' => 'document_type', 'document_number' => 'document_number', 'name' => 'name', 'address' => 'address', 'district' => 'district', 'phone' => 'phone', 'email' => 'email', 'status' => 'status', 'created_at' => 'created_at'])
             ->paginate(20)
             ->withQueryString();
 
